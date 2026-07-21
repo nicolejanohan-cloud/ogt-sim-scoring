@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIESEC in PolyU - oGT Coffee Chat Simulation Scoring System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            main: '#e57aa8',
+                            light: '#f58db0',
+                            dark: '#c45a88',
+                            subtle: '#fdf2f7',
+                            accent: '#fbe4ee'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #faf7f9;
+            font-family: 'Inter', sans-serif;
+            color: #33222a;
+        }
+
+        .rating-btn {
+            transition: all 0.2s ease-in-out;
+        }
+
+        .rating-btn.active {
+            background-color: #e57aa8 !important;
+            color: #ffffff !important;
+            border-color: #e57aa8 !important;
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(229, 122, 168, 0.35);
+        }
+
+        .rating-btn:hover:not(.active) {
+            background-color: #fbe4ee;
+            border-color: #f58db0;
+        }
+
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: #ffffff;
+            }
+            .print-card {
+                box-shadow: none !important;
+                border: 1px solid #e2e8f0 !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-12">
+
+    <header class="bg-white border-b border-pink-100 sticky top-0 z-30 shadow-sm no-print">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#e57aa8] to-[#f58db0] flex items-center justify-center text-white font-bold text-xl shadow-md">
+                    <i class="fa-solid font-bold fa-comments"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-gray-800 leading-tight">Coffee Chat Simulation Scoring</h1>
+                    <p class="text-xs text-pink-600 font-medium">AIESEC in PolyU • Outgoing Global Talent 2026-2027</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-3">
+                <button onclick="saveEvaluation()" class="px-3.5 py-2 text-sm font-semibold text-[#e57aa8] bg-[#fdf2f7] hover:bg-[#fbe4ee] border border-[#f58db0] rounded-xl flex items-center gap-2 transition shadow-sm">
+                    <i class="fa-solid fa-bookmark"></i>
+                    <span>Save Evaluation</span>
+                </button>
+                <button onclick="toggleHistoryModal()" class="px-3.5 py-2 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl flex items-center gap-2 transition">
+                    <i class="fa-solid fa-history text-gray-500"></i>
+                    <span>Saved Logs (<span id="historyCount">0</span>)</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 mt-8">
+        
+        <div class="bg-gradient-to-r from-[#e57aa8] to-[#f58db0] rounded-3xl p-6 sm:p-8 text-white shadow-xl mb-8 relative overflow-hidden">
+            <div class="absolute -right-8 -bottom-8 opacity-10 text-9xl text-white pointer-events-none">
+                <i class="fa-solid fa-[#e57aa8] fa-award"></i>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center relative z-10">
+                <div class="md:col-span-2">
+                    <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-white/20 backdrop-blur-md mb-2">
+                        Member Capability Assessment
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">KFA 1.1 Coffee Chat Simulation</h2>
+                    <p class="text-pink-100 text-sm mt-1 max-w-xl">
+                        Assess incoming oGT members on handling real leads. Target threshold: Average score of <strong class="text-white underline">4.0 / 5.0</strong> or higher to handle live customer outreach.
+                    </p>
+                </div>
+
+                <!-- Live Calculated Score Badge -->
+                <div class="bg-white rounded-2xl p-5 text-gray-800 shadow-lg text-center border border-pink-100 flex flex-col justify-center items-center">
+                    <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Calculated Average</span>
+                    <div class="flex items-baseline justify-center gap-1 my-1">
+                        <span id="displayAverageScore" class="text-5xl font-black text-[#e57aa8]">0.0</span>
+                        <span class="text-lg font-bold text-gray-400">/ 5.0</span>
+                    </div>
+                    
+                    <!-- Dynamic Pass / Retake Pill -->
+                    <div id="statusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-500 mt-1">
+                        <i class="fa-solid fa-circle-question"></i>
+                        <span>Pending Evaluation</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <div class="lg:col-span-2 space-cols-6 space-y-6">
+                
+                <!-- Member Information Card -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-pink-100 print-card">
+                    <h3 class="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-id-card text-[#e57aa8]"></i>
+                        Simulation Session Details
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Member Full Name <span class="text-pink-500">*</span></label>
+                            <input type="text" id="memberName" placeholder="e.g. Alex Wong" 
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-[#e57aa8] focus:ring-2 focus:ring-[#f58db0]/30 outline-none text-sm font-medium transition"
+                                oninput="updateSummaryText()">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Evaluator / VP Name</label>
+                            <input type="text" id="evaluatorName" value="Faith Nicole Janohan (LCVP oGT)" 
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-[#e57aa8] focus:ring-2 focus:ring-[#f58db0]/30 outline-none text-sm font-medium transition"
+                                oninput="updateSummaryText()">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Simulation Date</label>
+                            <input type="date" id="simDate" 
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-[#e57aa8] focus:ring-2 focus:ring-[#f58db0]/30 outline-none text-sm font-medium transition">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Attempt Round</label>
+                            <select id="attemptRound" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-[#e57aa8] focus:ring-2 focus:ring-[#f58db0]/30 outline-none text-sm font-medium transition">
+                                <option value="Initial Assessment">1st Attempt (Initial Simulation)</option>
+                                <option value="Retake Round 1">2nd Attempt (Retake #1)</option>
+                                <option value="Retake Round 2">3rd Attempt (Retake #2)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Evaluation Categories Rubric Card -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-pink-100 print-card space-y-8">
+                    <div class="flex justify-between items-center border-b border-gray-100 pb-4">
+                        <div>
+                            <h3 class="text-base font-bold text-gray-800 flex items-center gap-2">
+                                <i class="fa-solid fa-list-check text-[#e57aa8]"></i>
+                                Rubric Scoring Categories
+                            </h3>
+                            <p class="text-xs text-gray-500 mt-0.5">Select a rating from 1 to 5 for each capability item</p>
+                        </div>
+                        <button onclick="resetRubrics()" class="text-xs text-pink-600 hover:text-pink-800 font-semibold flex items-center gap-1 no-print">
+                            <i class="fa-solid fa-arrow-rotate-left"></i> Reset Scores
+                        </button>
+                    </div>
+
+                    <!-- Category 1: Active Listening -->
+                    <div class="category-block border-b border-gray-100 pb-6" id="cat-block-listening">
+                        <div class="flex flex-wrap justify-between items-start gap-2 mb-2">
+                            <div>
+                                <h4 class="text-sm font-bold text-gray-800">1. Active Listening</h4>
+                                <p class="text-xs text-gray-500">Paraphrases lead goals, takes notes, responds adaptively without interrupting.</p>
+                            </div>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[#fdf2f7] text-[#e57aa8] border border-[#f58db0]/40" id="score-val-1">Not Rated</span>
+                        </div>
+
+                        <!-- Rating Buttons (1 to 5) -->
+                        <div class="flex gap-2 my-3">
+                            <button onclick="setScore(1, 1)" class="rating-btn btn-cat-1 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">1</button>
+                            <button onclick="setScore(1, 2)" class="rating-btn btn-cat-1 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">2</button>
+                            <button onclick="setScore(1, 3)" class="rating-btn btn-cat-1 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">3</button>
+                            <button onclick="setScore(1, 4)" class="rating-btn btn-cat-1 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">4</button>
+                            <button onclick="setScore(1, 5)" class="rating-btn btn-cat-1 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">5</button>
+                        </div>
+
+                        <!-- Criteria Helper Details -->
+                        <div class="bg-gray-50 rounded-xl p-3 text-xs text-gray-600 mt-2 space-y-1">
+                            <p><strong class="text-gray-800">1 (Unsatisfactory):</strong> Interrupts lead, ignores stated goals/concerns, uses fixed script.</p>
+                            <p><strong class="text-gray-800">3 (Competent):</strong> Takes notes, listens without interrupting, acknowledges key points.</p>
+                            <p><strong class="text-gray-800">5 (Exemplary):</strong> Masterfully paraphrases goals, catches hidden concerns, adapts pitch seamlessly.</p>
+                        </div>
+                    </div>
+
+                    <!-- Category 2: Pitch Accuracy -->
+                    <div class="category-block border-b border-gray-100 pb-6" id="cat-block-accuracy">
+                        <div class="flex flex-wrap justify-between items-start gap-2 mb-2">
+                            <div>
+                                <h4 class="text-sm font-bold text-gray-800">2. Pitch & Knowledge Accuracy</h4>
+                                <p class="text-xs text-gray-500">Correct details on GT internships, project dates, costs, visa info, and timelines.</p>
+                            </div>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[#fdf2f7] text-[#e57aa8] border border-[#f58db0]/40" id="score-val-2">Not Rated</span>
+                        </div>
+
+                        <div class="flex gap-2 my-3">
+                            <button onclick="setScore(2, 1)" class="rating-btn btn-cat-2 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">1</button>
+                            <button onclick="setScore(2, 2)" class="rating-btn btn-cat-2 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">2</button>
+                            <button onclick="setScore(2, 3)" class="rating-btn btn-cat-2 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">3</button>
+                            <button onclick="setScore(2, 4)" class="rating-btn btn-cat-2 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">4</button>
+                            <button onclick="setScore(2, 5)" class="rating-btn btn-cat-2 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">5</button>
+                        </div>
+
+                        <div class="bg-gray-50 rounded-xl p-3 text-xs text-gray-600 mt-2 space-y-1">
+                            <p><strong class="text-gray-800">1 (Unsatisfactory):</strong> Misstates internship costs, timelines, or visa details.</p>
+                            <p><strong class="text-gray-800">3 (Competent):</strong> Delivers correct general facts; checks materials if unsure.</p>
+                            <p><strong class="text-gray-800">5 (Exemplary):</strong> Flawless delivery of GT process, logistics, and partner opportunities.</p>
+                        </div>
+                    </div>
+
+                    <!-- Category 3: Open Questions -->
+                    <div class="category-block border-b border-gray-100 pb-6" id="cat-block-questions">
+                        <div class="flex flex-wrap justify-between items-start gap-2 mb-2">
+                            <div>
+                                <h4 class="text-sm font-bold text-gray-800">3. Probing with Open Questions</h4>
+                                <p class="text-xs text-gray-500">Asks insightful questions to uncover candidate motivation, major relevance, and timeline.</p>
+                            </div>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[#fdf2f7] text-[#e57aa8] border border-[#f58db0]/40" id="score-val-3">Not Rated</span>
+                        </div>
+
+                        <div class="flex gap-2 my-3">
+                            <button onclick="setScore(3, 1)" class="rating-btn btn-cat-3 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">1</button>
+                            <button onclick="setScore(3, 2)" class="rating-btn btn-cat-3 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">2</button>
+                            <button onclick="setScore(3, 3)" class="rating-btn btn-cat-3 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">3</button>
+                            <button onclick="setScore(3, 4)" class="rating-btn btn-cat-3 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">4</button>
+                            <button onclick="setScore(3, 5)" class="rating-btn btn-cat-3 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">5</button>
+                        </div>
+
+                        <div class="bg-gray-50 rounded-xl p-3 text-xs text-gray-600 mt-2 space-y-1">
+                            <p><strong class="text-gray-800">1 (Unsatisfactory):</strong> Only asks closed (Yes/No) questions; rigid transactional chat.</p>
+                            <p><strong class="text-gray-800">3 (Competent):</strong> Asks standard open questions ("What are your career aspirations?").</p>
+                            <p><strong class="text-gray-800">5 (Exemplary):</strong> Asks deep probing questions connecting lead's major directly to opportunities.</p>
+                        </div>
+                    </div>
+
+                    <!-- Category 4: AIESEC Relevance -->
+                    <div class="category-block border-b border-gray-100 pb-6" id="cat-block-relevance">
+                        <div class="flex flex-wrap justify-between items-start gap-2 mb-2">
+                            <div>
+                                <h4 class="text-sm font-bold text-gray-800">4. AIESEC Value Proposition & Relevance</h4>
+                                <p class="text-xs text-gray-500">Highlights why AIESEC vs regular job portals; leadership development and cross-cultural environment.</p>
+                            </div>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[#fdf2f7] text-[#e57aa8] border border-[#f58db0]/40" id="score-val-4">Not Rated</span>
+                        </div>
+
+                        <div class="flex gap-2 my-3">
+                            <button onclick="setScore(4, 1)" class="rating-btn btn-cat-4 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">1</button>
+                            <button onclick="setScore(4, 2)" class="rating-btn btn-cat-4 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">2</button>
+                            <button onclick="setScore(4, 3)" class="rating-btn btn-cat-4 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">3</button>
+                            <button onclick="setScore(4, 4)" class="rating-btn btn-cat-4 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">4</button>
+                            <button onclick="setScore(4, 5)" class="rating-btn btn-cat-4 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">5</button>
+                        </div>
+
+                        <div class="bg-gray-50 rounded-xl p-3 text-xs text-gray-600 mt-2 space-y-1">
+                            <p><strong class="text-gray-800">1 (Unsatisfactory):</strong> Fails to differentiate AIESEC; treats GT as a basic recruitment agency.</p>
+                            <p><strong class="text-gray-800">3 (Competent):</strong> Mentions global support and leadership development clearly.</p>
+                            <p><strong class="text-gray-800">5 (Exemplary):</strong> Ties AIESEC values, leadership growth, and EP support seamlessly to candidate goals.</p>
+                        </div>
+                    </div>
+
+                    <!-- Category 5: Call to Action (CTA) -->
+                    <div class="category-block" id="cat-block-cta">
+                        <div class="flex flex-wrap justify-between items-start gap-2 mb-2">
+                            <div>
+                                <h4 class="text-sm font-bold text-gray-800">5. Call to Action (CTA) & Next Steps</h4>
+                                <p class="text-xs text-gray-500">Secures firm deadline for CV submission (24-48 hours) and explains next steps.</p>
+                            </div>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-[#fdf2f7] text-[#e57aa8] border border-[#f58db0]/40" id="score-val-5">Not Rated</span>
+                        </div>
+
+                        <div class="flex gap-2 my-3">
+                            <button onclick="setScore(5, 1)" class="rating-btn btn-cat-5 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">1</button>
+                            <button onclick="setScore(5, 2)" class="rating-btn btn-cat-5 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">2</button>
+                            <button onclick="setScore(5, 3)" class="rating-btn btn-cat-5 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">3</button>
+                            <button onclick="setScore(5, 4)" class="rating-btn btn-cat-5 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">4</button>
+                            <button onclick="setScore(5, 5)" class="rating-btn btn-cat-5 flex-1 py-2.5 border border-gray-200 rounded-xl font-bold text-sm text-gray-700">5</button>
+                        </div>
+
+                        <div class="bg-gray-50 rounded-xl p-3 text-xs text-gray-600 mt-2 space-y-1">
+                            <p><strong class="text-gray-800">1 (Unsatisfactory):</strong> Ends chat without concrete next step or deadline.</p>
+                            <p><strong class="text-gray-800">3 (Competent):</strong> Asks candidate to apply or submit CV, but sets vague timeline.</p>
+                            <p><strong class="text-gray-800">5 (Exemplary):</strong> Secures firm commitment for CV submission within 24-48 hours and confirms check-in.</p>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Evaluator Feedback Section Card -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-pink-100 print-card space-y-4">
+                    <h3 class="text-base font-bold text-gray-800 flex items-center gap-2">
+                        <i class="fa-solid fa-comment-dots text-[#e57aa8]"></i>
+                        Qualitative Feedback & Development Plan
+                    </h3>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Key Strengths & Highlights</label>
+                        <textarea id="strengthsFeedback" rows="3" placeholder="What did the member do exceptionally well during the simulation?"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-[#e57aa8] focus:ring-2 focus:ring-[#f58db0]/30 outline-none text-sm transition"
+                            oninput="updateSummaryText()"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Areas for Growth & Recommendations</label>
+                        <textarea id="growthFeedback" rows="3" placeholder="Where did the member struggle or make inaccuracies? What should they review?"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-[#e57aa8] focus:ring-2 focus:ring-[#f58db0]/30 outline-none text-sm transition"
+                            oninput="updateSummaryText()"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Action Items / Re-Test Timeline</label>
+                        <textarea id="actionPlanFeedback" rows="2" placeholder="e.g. Review GT opportunity catalog; schedule Retake Simulation on Friday 4 PM."
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:border-[#e57aa8] focus:ring-2 focus:ring-[#f58db0]/30 outline-none text-sm transition"
+                            oninput="updateSummaryText()"></textarea>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Sidebar / Action Controls -->
+            <div class="space-y-6">
+                
+                <!-- Quick Summary Card -->
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-pink-100 sticky top-24 print-card">
+                    <h3 class="text-base font-bold text-gray-800 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-square-poll-vertical text-[#e57aa8]"></i>
+                        Evaluation Summary
+                    </h3>
+
+                    <!-- Score Breakdown Bar Graph -->
+                    <div class="space-y-3 text-xs mb-6 border-b border-gray-100 pb-5">
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600 font-medium">1. Active Listening</span>
+                            <span id="summary-score-1" class="font-bold text-gray-800">--</span>
+                        </div>
+                        <div class="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
+                            <div id="bar-score-1" class="bg-[#e57aa8] h-1.5 rounded-full" style="width: 0%"></div>
+                        </div>
+
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600 font-medium">2. Pitch Accuracy</span>
+                            <span id="summary-score-2" class="font-bold text-gray-800">--</span>
+                        </div>
+                        <div class="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
+                            <div id="bar-score-2" class="bg-[#e57aa8] h-1.5 rounded-full" style="width: 0%"></div>
+                        </div>
+
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600 font-medium">3. Open Questions</span>
+                            <span id="summary-score-3" class="font-bold text-gray-800">--</span>
+                        </div>
+                        <div class="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
+                            <div id="bar-score-3" class="bg-[#e57aa8] h-1.5 rounded-full" style="width: 0%"></div>
+                        </div>
+
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600 font-medium">4. AIESEC Relevance</span>
+                            <span id="summary-score-4" class="font-bold text-gray-800">--</span>
+                        </div>
+                        <div class="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
+                            <div id="bar-score-4" class="bg-[#e57aa8] h-1.5 rounded-full" style="width: 0%"></div>
+                        </div>
+
+                        <div class="flex justify-between items-center">
+                            <span class="text-gray-600 font-medium">5. Call to Action</span>
+                            <span id="summary-score-5" class="font-bold text-gray-800">--</span>
+                        </div>
+                        <div class="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
+                            <div id="bar-score-5" class="bg-[#e57aa8] h-1.5 rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Live WhatsApp Formatted Text Preview -->
+                    <div class="mb-5">
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">Formatted Report Preview</label>
+                        <div id="formattedPreview" class="bg-[#fdf2f7] border border-[#f58db0]/30 rounded-xl p-3 text-xs text-gray-700 font-mono whitespace-pre-wrap max-h-48 overflow-y-auto">
+Fill in member name and rate categories to view generated report summary...
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="space-y-2.5 no-print">
+                        <button onclick="copyFormattedReport()" class="w-full py-2.5 bg-[#e57aa8] hover:bg-[#c45a88] text-white font-bold rounded-xl text-sm transition shadow-md flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-copy"></i>
+                            <span>Copy Report to Clipboard</span>
+                        </button>
+
+                        <button onclick="window.print()" class="w-full py-2.5 bg-gray-800 hover:bg-gray-900 text-white font-bold rounded-xl text-sm transition shadow flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-print"></i>
+                            <span>Print / Export PDF</span>
+                        </button>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Saved History Modal Drawer -->
+    <div id="historyModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[85vh] flex flex-col">
+            <div class="flex justify-between items-center border-b border-gray-100 pb-4 mb-4">
+                <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left text-[#e57aa8]"></i>
+                    Saved Evaluation History
+                </h3>
+                <button onclick="toggleHistoryModal()" class="text-gray-400 hover:text-gray-600 text-xl font-bold">
+                    &times;
+                </button>
+            </div>
+
+            <div id="historyListContainer" class="overflow-y-auto flex-1 space-y-3 pr-1">
+                <!-- Dynamic evaluation history items injected here -->
+            </div>
+
+            <div class="border-t border-gray-100 pt-4 mt-4 flex justify-between items-center">
+                <button onclick="clearAllHistory()" class="text-xs font-semibold text-red-500 hover:text-red-700">
+                    Clear All Saved Logs
+                </button>
+                <button onclick="toggleHistoryModal()" class="px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-xl text-xs font-bold text-gray-700">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast Box -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-gray-900 text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-2xl opacity-0 transition-all duration-300 pointer-events-none z-50 flex items-center gap-2">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMsg">Action completed</span>
+    </div>
+
+    <script>
+        // State variables
+        const categoryScores = {
+            1: 0,
+            2: 0,
+            3: 0,
+            4: 0,
+            5: 0
+        };
+
+        // Initialize defaults
+        document.getElementById('simDate').valueAsDate = new Date();
+
+        // Rating selector logic
+        function setScore(category, value) {
+            categoryScores[category] = value;
+
+            // Highlight buttons
+            const buttons = document.querySelectorAll(`.btn-cat-${category}`);
+            buttons.forEach((btn, index) => {
+                if (index + 1 === value) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+
+            // Update label
+            const valLabel = document.getElementById(`score-val-${category}`);
+            valLabel.innerText = `${value} / 5 Points`;
+            valLabel.className = "text-xs font-bold px-2.5 py-1 rounded-lg bg-[#e57aa8] text-white";
+
+            calculateAverage();
+        }
+
+        // Calculate score average
+        function calculateAverage() {
+            const scoresArray = Object.values(categoryScores);
+            const ratedCount = scoresArray.filter(s => s > 0).length;
+            const sum = scoresArray.reduce((acc, curr) => acc + curr, 0);
+            
+            const average = ratedCount > 0 ? (sum / 5).toFixed(2) : "0.0";
+            
+            // Display score
+            const scoreDisplay = document.getElementById('displayAverageScore');
+            scoreDisplay.innerText = average;
+
+            // Update badge status (Target is >= 4.0)
+            const badge = document.getElementById('statusBadge');
+            if (ratedCount < 5) {
+                badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700 mt-1";
+                badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> <span>Incomplete (${ratedCount}/5 Categories Rated)</span>`;
+            } else if (parseFloat(average) >= 4.0) {
+                badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 mt-1";
+                badge.innerHTML = `<i class="fa-solid fa-circle-check"></i> <span>PASSED - Ready for Leads (${average} >= 4.0)</span>`;
+            } else {
+                badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 mt-1";
+                badge.innerHTML = `<i class="fa-solid fa-arrows-rotate"></i> <span>RE-TEST REQUIRED (${average} < 4.0)</span>`;
+            }
+
+            // Update sidebar breakdown bars
+            for (let i = 1; i <= 5; i++) {
+                const val = categoryScores[i];
+                document.getElementById(`summary-score-${i}`).innerText = val > 0 ? `${val}/5` : '--';
+                document.getElementById(`bar-score-${i}`).style.width = `${(val / 5) * 100}%`;
+            }
+
+            updateSummaryText();
+        }
+
+        // Generate formatted report
+        function updateSummaryText() {
+            const name = document.getElementById('memberName').value.trim() || '[Member Name]';
+            const evaluator = document.getElementById('evaluatorName').value.trim() || '[Evaluator]';
+            const date = document.getElementById('simDate').value || '[Date]';
+            const round = document.getElementById('attemptRound').value;
+            
+            const scoresArray = Object.values(categoryScores);
+            const ratedCount = scoresArray.filter(s => s > 0).length;
+            const sum = scoresArray.reduce((acc, curr) => acc + curr, 0);
+            const average = ratedCount > 0 ? (sum / 5).toFixed(2) : "0.0";
+            const passed = parseFloat(average) >= 4.0 && ratedCount === 5;
+
+            const strengths = document.getElementById('strengthsFeedback').value.trim() || 'N/A';
+            const growth = document.getElementById('growthFeedback').value.trim() || 'N/A';
+            const action = document.getElementById('actionPlanFeedback').value.trim() || 'N/A';
+
+            const previewText = 
+`📋 *AIESEC in PolyU oGT Coffee Chat Simulation Report*
+----------------------------------------
+👤 *Member:* ${name}
+✍️ *Evaluator:* ${evaluator}
+📅 *Date:* ${date} (${round})
+
+📊 *CATEGORY SCORES:*
+1. Active Listening: ${categoryScores[1]}/5
+2. Pitch Accuracy: ${categoryScores[2]}/5
+3. Open Questions: ${categoryScores[3]}/5
+4. AIESEC Relevance: ${categoryScores[4]}/5
+5. Call to Action: ${categoryScores[5]}/5
+
+🌟 *AVERAGE SCORE:* ${average} / 5.0
+🎯 *STATUS:* ${passed ? '✅ PASSED (Ready to handle live leads)' : '⚠️ RE-TEST REQUIRED (Score < 4.0)'}
+
+💬 *KEY STRENGTHS:*
+${strengths}
+
+💡 *AREAS FOR GROWTH:*
+${growth}
+
+📌 *ACTION ITEMS / NEXT STEPS:*
+${action}`;
+
+            document.getElementById('formattedPreview').innerText = previewText;
+        }
+
+        // Reset rubric choices
+        function resetRubrics() {
+            for (let i = 1; i <= 5; i++) {
+                categoryScores[i] = 0;
+                const buttons = document.querySelectorAll(`.btn-cat-${i}`);
+                buttons.forEach(btn => btn.classList.remove('active'));
+                
+                const valLabel = document.getElementById(`score-val-${i}`);
+                valLabel.innerText = "Not Rated";
+                valLabel.className = "text-xs font-bold px-2.5 py-1 rounded-lg bg-[#fdf2f7] text-[#e57aa8] border border-[#f58db0]/40";
+            }
+            calculateAverage();
+            showToast("Scores reset to default");
+        }
+
+        // Copy text to clipboard
+        function copyFormattedReport() {
+            const text = document.getElementById('formattedPreview').innerText;
+            
+            // Fallback clipboard copying strategy
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            showToast("Report copied to clipboard!");
+        }
+
+        // Toast Notification System
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = msg;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+
+        function saveEvaluation() {
+            const name = document.getElementById('memberName').value.trim();
+            if (!name) {
+                alert("Please enter the Member's Full Name before saving!");
+                return;
+            }
+
+            const scoresArray = Object.values(categoryScores);
+            const sum = scoresArray.reduce((acc, curr) => acc + curr, 0);
+            const average = (sum / 5).toFixed(2);
+
+            const record = {
+                id: Date.now(),
+                memberName: name,
+                evaluatorName: document.getElementById('evaluatorName').value,
+                date: document.getElementById('simDate').value,
+                round: document.getElementById('attemptRound').value,
+                scores: { ...categoryScores },
+                average: average,
+                passed: parseFloat(average) >= 4.0,
+                strengths: document.getElementById('strengthsFeedback').value,
+                growth: document.getElementById('growthFeedback').value,
+                action: document.getElementById('actionPlanFeedback').value
+            };
+
+            let history = JSON.parse(localStorage.getItem('ogtsim_history') || '[]');
+            history.unshift(record);
+            localStorage.setItem('ogtsim_history', JSON.stringify(history));
+
+            updateHistoryBadge();
+            showToast(`Saved simulation result for ${name}!`);
+        }
+
+        function updateHistoryBadge() {
+            let history = JSON.parse(localStorage.getItem('ogtsim_history') || '[]');
+            document.getElementById('historyCount').innerText = history.length;
+        }
+
+        function toggleHistoryModal() {
+            const modal = document.getElementById('historyModal');
+            modal.classList.toggle('hidden');
+            if (!modal.classList.contains('hidden')) {
+                renderHistoryList();
+            }
+        }
+
+        function renderHistoryList() {
+            const container = document.getElementById('historyListContainer');
+            let history = JSON.parse(localStorage.getItem('ogtsim_history') || '[]');
+
+            if (history.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-400">
+                        <i class="fa-solid fa-folder-open text-4xl mb-2"></i>
+                        <p class="text-sm font-medium">No saved evaluations found yet.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = history.map(item => `
+                <div class="bg-gray-50 border border-gray-200 rounded-2xl p-4 flex justify-between items-center hover:border-pink-300 transition">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h4 class="font-bold text-gray-800 text-sm">${item.memberName}</h4>
+                            <span class="text-xs px-2 py-0.5 rounded-full font-bold ${item.passed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                                ${item.average} / 5.0 (${item.passed ? 'PASSED' : 'RE-TEST'})
+                            </span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">
+                            ${item.date} • Evaluator: ${item.evaluatorName} • ${item.round}
+                        </p>
+                    </div>
+                    <button onclick="loadRecord(${item.id})" class="px-3 py-1.5 bg-[#fdf2f7] hover:bg-[#fbe4ee] text-[#e57aa8] font-bold text-xs rounded-xl border border-[#f58db0]/40 transition">
+                        Load Data
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function loadRecord(id) {
+            let history = JSON.parse(localStorage.getItem('ogtsim_history') || '[]');
+            const record = history.find(r => r.id === id);
+            if (!record) return;
+
+            document.getElementById('memberName').value = record.memberName;
+            document.getElementById('evaluatorName').value = record.evaluatorName;
+            document.getElementById('simDate').value = record.date;
+            document.getElementById('attemptRound').value = record.round;
+
+            document.getElementById('strengthsFeedback').value = record.strengths || '';
+            document.getElementById('growthFeedback').value = record.growth || '';
+            document.getElementById('actionPlanFeedback').value = record.action || '';
+
+            for (let i = 1; i <= 5; i++) {
+                if (record.scores[i]) {
+                    setScore(i, record.scores[i]);
+                }
+            }
+
+            toggleHistoryModal();
+            showToast(`Loaded evaluation record for ${record.memberName}`);
+        }
+
+        function clearAllHistory() {
+            if (confirm("Are you sure you want to delete all saved simulation records?")) {
+                localStorage.removeItem('ogtsim_history');
+                updateHistoryBadge();
+                renderHistoryList();
+                showToast("All logs cleared.");
+            }
+        }
+
+        // Initialize history count badge
+        updateHistoryBadge();
+    </script>
+</body>
+</html>
